@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>Water Intake</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#0E1B22" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Water" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root {
+    --ink: #0E1B22;
+    --slate: #172A32;
+    --mist: #7E979D;
+    --foam: #F2EFE7;
+    --tide: #3FB8B4;
+    --tide-deep: #0F5C5F;
+    --amber: #E8A33D;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ink);
+    background-image: radial-gradient(circle at 50% -10%, rgba(63,184,180,0.08), transparent 55%);
+    color: var(--foam);
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 28px 16px 48px;
+  }
+  .card { width: 100%; max-width: 380px; }
+  .eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .18em; color: var(--mist); text-transform: uppercase; }
+  .title { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 600; font-style: italic; margin: 2px 0 0; }
+  .date { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--mist); margin-top: 4px; }
+
+  .banner { margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: rgba(232,163,61,.1); border: 1px solid rgba(232,163,61,.35); color: var(--amber); font-size: 13px; display: none; justify-content: space-between; align-items: center; gap: 8px; }
+  .banner button { background: none; border: none; color: var(--amber); cursor: pointer; font-size: 13px; font-family: 'IBM Plex Mono', monospace; }
+
+  .readout { margin-top: 26px; display: flex; align-items: baseline; gap: 8px; }
+  .num { font-family: 'IBM Plex Mono', monospace; font-size: 44px; font-weight: 600; line-height: 1; }
+  .unit { font-family: 'IBM Plex Mono', monospace; font-size: 16px; color: var(--mist); }
+  .sub { margin-top: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--mist); display: flex; align-items: center; gap: 6px; }
+  .goal-num { color: var(--foam); }
+  .icon-btn { background: none; border: none; color: var(--mist); cursor: pointer; padding: 3px; display: inline-flex; align-items: center; border-radius: 5px; font-size: 13px; font-family: inherit; }
+  .icon-btn:hover { color: var(--tide); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--tide); outline-offset: 2px; }
+  .goal-input { width: 56px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: var(--slate); border: 1px solid var(--mist); color: var(--foam); border-radius: 4px; padding: 2px 5px; }
+  #goalEditRow { display: none; align-items: center; gap: 6px; }
+  #goalViewRow { display: flex; align-items: center; gap: 6px; }
+
+  .instrument { margin-top: 28px; display: flex; align-items: stretch; gap: 18px; justify-content: center; }
+  .cyl-col { display: flex; flex-direction: column; align-items: center; }
+  .overflow-pill { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--amber); background: rgba(232,163,61,.12); border: 1px solid rgba(232,163,61,.4); border-radius: 999px; padding: 2px 9px; margin-bottom: 8px; display: none; }
+  .cylinder { position: relative; width: 104px; height: 248px; border: 2px solid var(--mist); border-top: none; border-radius: 4px 4px 16px 16px; background: rgba(126,151,157,0.05); overflow: hidden; }
+  .cylinder::before { content: ""; position: absolute; top: 0; left: -2px; right: -2px; height: 2px; background: var(--mist); }
+  .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: linear-gradient(180deg, var(--tide) 0%, var(--tide-deep) 100%); transition: height .7s cubic-bezier(.22,.61,.36,1); }
+  .wave { position: absolute; top: -9px; left: 0; width: 200%; height: 18px; animation: waveShift 6s linear infinite; }
+  .wave.slow { opacity: .55; animation-duration: 9s; top: -6px; }
+  @keyframes waveShift { from { transform: translateX(0);} to { transform: translateX(-50%);} }
+  @media (prefers-reduced-motion: reduce) { .wave { animation: none; } .fill { transition: none; } }
+
+  .ticks { position: relative; height: 248px; width: 40px; }
+  .tick { position: absolute; left: 0; right: 0; transform: translateY(50%); display: flex; align-items: center; gap: 5px; }
+  .tick-line { width: 7px; height: 1px; background: var(--mist); }
+  .tick-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--mist); }
+  .tick.goal .tick-line { width: 11px; height: 2px; background: var(--amber); }
+  .tick.goal .tick-label { color: var(--amber); font-weight: 600; }
+
+  .quickgrid { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: var(--foam); background: var(--slate); border: 1px solid rgba(126,151,157,0.4); border-radius: 8px; padding: 14px 10px; cursor: pointer; text-align: center; transition: border-color .15s, transform .05s; }
+  .btn:hover { border-color: var(--tide); }
+  .btn:active { transform: scale(.97); }
+  .btn .lbl { display: block; font-family: 'Inter', sans-serif; font-size: 10px; color: var(--mist); margin-top: 2px; letter-spacing: .04em; }
+
+  .custom-row { margin-top: 10px; display: none; gap: 8px; }
+  .input { flex: 1; font-family: 'IBM Plex Mono', monospace; background: var(--slate); border: 1px solid var(--mist); color: var(--foam); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  .input::placeholder { color: var(--mist); }
+  .confirm { background: var(--tide); border: none; border-radius: 8px; padding: 0 16px; display: flex; align-items: center; cursor: pointer; color: var(--ink); font-size: 16px; font-weight: 700; }
+
+  .section-title { margin-top: 32px; margin-bottom: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: .16em; color: var(--mist); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  .clear-btn { background: none; border: none; color: var(--mist); font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-decoration: underline; cursor: pointer; letter-spacing: normal; text-transform: none; display: none; }
+  .clear-btn.armed { color: var(--amber); }
+
+  .log-list { display: flex; flex-direction: column; gap: 1px; }
+  .log-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid rgba(126,151,157,0.18); }
+  .log-time { font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--mist); width: 64px; }
+  .log-amount { font-family: 'IBM Plex Mono', monospace; font-size: 14px; flex: 1; }
+  .log-item button { background: none; border: none; color: var(--mist); cursor: pointer; font-size: 14px; padding: 3px; }
+  .log-item button:hover { color: var(--amber); }
+  .empty { font-family: 'Fraunces', serif; font-style: italic; color: var(--mist); font-size: 14px; padding: 18px 4px; text-align: center; }
+
+  .week-row { display: flex; justify-content: space-between; align-items: flex-end; height: 70px; margin-top: 6px; }
+  .week-col { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 13%; }
+  .week-bar { width: 100%; border-radius: 3px 3px 0 0; background: rgba(126,151,157,0.3); }
+  .week-bar.today { background: var(--tide); }
+  .week-bar.hit { background: var(--amber); }
+  .week-label { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--mist); }
+
+  .footnote { margin-top: 30px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--mist); text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="eyebrow">Hydration Log</div>
+  <div class="title">Water Intake</div>
+  <div class="date" id="dateLabel"></div>
+
+  <div class="banner" id="banner">
+    <span id="bannerText"></span>
+    <button onclick="hideBanner()">dismiss</button>
+  </div>
+
+  <div class="readout">
+    <span class="num" id="totalNum">0.00</span>
+    <span class="unit">L</span>
+  </div>
+  <div class="sub">
+    <div id="goalViewRow">
+      of <span class="goal-num" id="goalNum">4.00</span> L goal · <span id="pctNum">0</span>%
+      <button class="icon-btn" onclick="startEditGoal()" aria-label="Edit daily goal">✎</button>
+    </div>
+    <div id="goalEditRow">
+      of <input class="goal-input" type="number" step="0.25" min="0.25" id="goalInput" aria-label="Edit daily goal in liters" /> L
+      <button class="icon-btn" onclick="saveGoal()" aria-label="Save goal">✓</button>
+      <button class="icon-btn" onclick="cancelEditGoal()" aria-label="Cancel">✕</button>
+    </div>
+  </div>
+
+  <div class="instrument">
+    <div class="cyl-col">
+      <div class="overflow-pill" id="overflowPill"></div>
+      <div class="cylinder">
+        <div class="fill" id="fill">
+          <svg class="wave" viewBox="0 0 200 20" preserveAspectRatio="none">
+            <path d="M0 10 Q 25 2 50 10 T 100 10 T 150 10 T 200 10 V20 H0 Z" fill="#3FB8B4" opacity="0.85"/>
+          </svg>
+          <svg class="wave slow" viewBox="0 0 200 20" preserveAspectRatio="none">
+            <path d="M0 12 Q 25 6 50 12 T 100 12 T 150 12 T 200 12 V20 H0 Z" fill="#F2EFE7"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="ticks" id="ticks"></div>
+  </div>
+
+  <div class="quickgrid">
+    <button class="btn" onclick="addEntry(0.25)" aria-label="Add 0.25 liters">+0.25 <span class="lbl">250 ml</span></button>
+    <button class="btn" onclick="addEntry(0.5)" aria-label="Add 0.5 liters">+0.5 <span class="lbl">500 ml</span></button>
+    <button class="btn" onclick="addEntry(1)" aria-label="Add 1 liter">+1.0 <span class="lbl">1 L bottle</span></button>
+    <button class="btn" onclick="toggleCustom()" aria-label="Add a custom amount">Custom <span class="lbl" id="customLbl">enter amount</span></button>
+  </div>
+
+  <div class="custom-row" id="customRow">
+    <input class="input" type="number" step="0.05" min="0.05" placeholder="e.g. 0.33" id="customInput" aria-label="Custom amount in liters" />
+    <button class="confirm" onclick="submitCustom()" aria-label="Confirm custom amount">✓</button>
+  </div>
+
+  <div class="section-title">
+    <span>Today's Log</span>
+    <button class="clear-btn" id="clearBtn" onclick="handleClear()">clear today</button>
+  </div>
+  <div class="log-list" id="logList"></div>
+
+  <div class="section-title"><span>Last 7 Days</span></div>
+  <div class="week-row" id="weekRow"></div>
+
+  <div class="footnote">Saved on this device only, in this browser.<br/>Add to your home screen for quick daily access.</div>
+</div>
+
+<script>
+  const STORAGE_PREFIX = 'wt_entries_';
+  const SETTINGS_KEY = 'wt_settings';
+  let goal = 4;
+  let entries = [];
+  let dateKey = '';
+  let clearArmed = false;
+  let clearTimer = null;
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function getDateKey(d) { return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+  function fmtL(n) { return n.toFixed(2); }
+  function formatTime(iso) {
+    const d = new Date(iso);
+    return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+  function dayLetter(key) {
+    const d = new Date(key + 'T00:00:00');
+    return d.toLocaleDateString(undefined, { weekday: 'narrow' });
+  }
+
+  function showBanner(msg) {
+    document.getElementById('bannerText').textContent = msg;
+    document.getElementById('banner').style.display = 'flex';
+  }
+  function hideBanner() { document.getElementById('banner').style.display = 'none'; }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.goalLiters) goal = parsed.goalLiters;
+      }
+    } catch (e) { showBanner("Couldn't read your saved goal — using default."); }
+  }
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ goalLiters: goal }));
+    } catch (e) { showBanner("Couldn't save your goal on this device."); }
+  }
+  function loadEntries() {
+    try {
+      const raw = localStorage.getItem(STORAGE_PREFIX + dateKey);
+      entries = raw ? JSON.parse(raw) : [];
+    } catch (e) { entries = []; showBanner("Couldn't read today's log."); }
+  }
+  function saveEntries() {
+    try {
+      localStorage.setItem(STORAGE_PREFIX + dateKey, JSON.stringify(entries));
+    } catch (e) { showBanner("Couldn't save — your browser storage may be full."); }
+  }
+  function getDayTotal(key) {
+    try {
+      const raw = localStorage.getItem(STORAGE_PREFIX + key);
+      const arr = raw ? JSON.parse(raw) : [];
+      return arr.reduce((s, e) => s + e.amount, 0);
+    } catch (e) { return 0; }
+  }
+
+  function addEntry(amount) {
+    if (!amount || amount <= 0) return;
+    entries.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2,7), amount, time: new Date().toISOString() });
+    saveEntries();
+    render();
+  }
+  function deleteEntry(id) {
+    entries = entries.filter(e => e.id !== id);
+    saveEntries();
+    render();
+  }
+  function startEditGoal() {
+    document.getElementById('goalViewRow').style.display = 'none';
+    document.getElementById('goalEditRow').style.display = 'flex';
+    document.getElementById('goalInput').value = goal;
+    document.getElementById('goalInput').focus();
+  }
+  function cancelEditGoal() {
+    document.getElementById('goalViewRow').style.display = 'flex';
+    document.getElementById('goalEditRow').style.display = 'none';
+  }
+  function saveGoal() {
+    const val = parseFloat(document.getElementById('goalInput').value);
+    if (val > 0) { goal = val; saveSettings(); }
+    cancelEditGoal();
+    render();
+  }
+  function toggleCustom() {
+    const row = document.getElementById('customRow');
+    const open = row.style.display === 'flex';
+    row.style.display = open ? 'none' : 'flex';
+    document.getElementById('customLbl').textContent = open ? 'enter amount' : 'close';
+    if (!open) document.getElementById('customInput').focus();
+  }
+  function submitCustom() {
+    const v = parseFloat(document.getElementById('customInput').value);
+    if (v > 0) {
+      addEntry(v);
+      document.getElementById('customInput').value = '';
+      toggleCustom();
+    }
+  }
+  function handleClear() {
+    const btn = document.getElementById('clearBtn');
+    if (!clearArmed) {
+      clearArmed = true;
+      btn.textContent = 'tap again to clear';
+      btn.classList.add('armed');
+      clearTimer = setTimeout(() => { clearArmed = false; btn.textContent = 'clear today'; btn.classList.remove('armed'); }, 3000);
+      return;
+    }
+    clearTimeout(clearTimer);
+    clearArmed = false;
+    entries = [];
+    saveEntries();
+    render();
+  }
+
+  function render() {
+    document.getElementById('dateLabel').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+    const total = entries.reduce((s, e) => s + e.amount, 0);
+    const pct = goal > 0 ? Math.min(100, (total / goal) * 100) : 0;
+    const overflow = Math.max(0, total - goal);
+
+    document.getElementById('totalNum').textContent = fmtL(total);
+    document.getElementById('goalNum').textContent = fmtL(goal);
+    document.getElementById('pctNum').textContent = Math.round(pct);
+    document.getElementById('fill').style.height = pct + '%';
+
+    const pill = document.getElementById('overflowPill');
+    if (overflow > 0) { pill.style.display = 'inline-block'; pill.textContent = `+${fmtL(overflow)} L over`; }
+    else { pill.style.display = 'none'; }
+
+    const ticksEl = document.getElementById('ticks');
+    ticksEl.innerHTML = '';
+    for (let v = 0; v <= goal + 1e-6; v += 0.5) {
+      if (v > goal) break;
+      const isGoal = Math.abs(v - goal) < 1e-6;
+      const div = document.createElement('div');
+      div.className = 'tick' + (isGoal ? ' goal' : '');
+      div.style.bottom = ((v / goal) * 100) + '%';
+      div.innerHTML = `<div class="tick-line"></div><span class="tick-label">${v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)}</span>`;
+      ticksEl.appendChild(div);
+    }
+
+    const clearBtn = document.getElementById('clearBtn');
+    clearBtn.style.display = entries.length > 0 ? 'inline' : 'none';
+
+    const logList = document.getElementById('logList');
+    logList.innerHTML = '';
+    if (entries.length === 0) {
+      logList.innerHTML = '<div class="empty">No entries yet. Log your first pour above.</div>';
+    } else {
+      [...entries].sort((a, b) => new Date(b.time) - new Date(a.time)).forEach(e => {
+        const row = document.createElement('div');
+        row.className = 'log-item';
+        row.innerHTML = `<span class="log-time">${formatTime(e.time)}</span><span class="log-amount">+${fmtL(e.amount)} L</span>`;
+        const delBtn = document.createElement('button');
+        delBtn.textContent = '✕';
+        delBtn.setAttribute('aria-label', `Delete entry of ${fmtL(e.amount)} liters`);
+        delBtn.onclick = () => deleteEntry(e.id);
+        row.appendChild(delBtn);
+        logList.appendChild(row);
+      });
+    }
+
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      days.push(getDateKey(d));
+    }
+    const totals = days.map(k => k === dateKey ? total : getDayTotal(k));
+    const weekMax = Math.max(goal, ...totals, 0.1);
+    const weekRow = document.getElementById('weekRow');
+    weekRow.innerHTML = '';
+    days.forEach((key, idx) => {
+      const t = totals[idx];
+      const h = Math.max(4, (t / weekMax) * 70);
+      const col = document.createElement('div');
+      col.className = 'week-col';
+      const isToday = key === dateKey;
+      const hit = t >= goal;
+      col.innerHTML = `<div class="week-bar${isToday ? ' today' : ''}${hit ? ' hit' : ''}" style="height:${h}px" title="${fmtL(t)} L"></div><span class="week-label">${dayLetter(key)}</span>`;
+      weekRow.appendChild(col);
+    });
+  }
+
+  function init() {
+    dateKey = getDateKey(new Date());
+    loadSettings();
+    loadEntries();
+    render();
+  }
+  init();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
